@@ -1,0 +1,64 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${DB_NAME:?}
+      POSTGRES_USER: ${DB_USER:?}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DB_NAME:?}
+      DB_USER: ${DB_USER:?}
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      FLYWAY_BASELINE_ON_MIGRATE: "false"
+      YOOKASSA_SHOP_ID: ${YOOKASSA_SHOP_ID:?}
+      YOOKASSA_SECRET_KEY: ${YOOKASSA_SECRET_KEY:?}
+    ports:
+      - "127.0.0.1:8082:8080"
+    healthcheck:
+      test: ["CMD", "java", "-cp", "/app", "HealthProbe"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8083:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  forecast:
+    build:
+      context: ../forecast
+      dockerfile: Dockerfile
+    platform: linux/amd64
+    ports:
+      - "127.0.0.1:8084:8000"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

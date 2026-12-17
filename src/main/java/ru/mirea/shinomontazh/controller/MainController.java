@@ -2,17 +2,16 @@ package ru.mirea.shinomontazh.controller;
 
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Alert;
-import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
+
+import ru.mirea.shinomontazh.app.ShinomontazhApplication;
+import ru.mirea.shinomontazh.service.UserSession;
 
 import java.io.IOException;
 
 public class MainController {
-
-        @FXML
-        private Label statusLabel;
 
         @FXML
         private StackPane contentPane;
@@ -20,92 +19,75 @@ public class MainController {
         @FXML
         public void initialize() {
 
-                statusLabel.setText(
-                                "Система готова к работе");
-        }
+                if (!UserSession.isAuthenticated()) {
+                        return;
+                }
 
-        // =====================================================
-        // ЗАКАЗЫ
-        // =====================================================
-
-        @FXML
-        private void onOrdersButtonClick() {
-
-                loadView(
-                                "/fxml/orders-view.fxml");
-
-                statusLabel.setText(
-                                "Раздел «Заказы»");
-        }
-
-        // =====================================================
-        // КЛИЕНТЫ
-        // =====================================================
-
-        @FXML
-        private void onClientsButtonClick() {
-
-                loadView(
-                                "/fxml/clients-view.fxml");
-
-                statusLabel.setText(
-                                "Раздел «Клиенты»");
+                loadPage("/fxml/orders-view.fxml");
         }
 
         @FXML
-        private void onStatisticsButtonClick() {
+        private void onOrdersClick() {
 
-                loadView(
-                                "/fxml/statistics-view.fxml");
+                if (!UserSession.isAuthenticated()) {
+                        return;
+                }
 
-                statusLabel.setText(
-                                "Раздел «Статистика»");
+                loadPage("/fxml/orders-view.fxml");
         }
-        // =====================================================
-        // ЗАГРУЗКА FXML
-        // =====================================================
 
-        private void loadView(
-                        String path) {
+        @FXML
+        private void onClientsClick() {
+
+                if (!UserSession.isAuthenticated()) {
+                        return;
+                }
+
+                loadPage("/fxml/clients-view.fxml");
+        }
+
+        @FXML
+        private void onStatisticsClick() {
+
+                if (!UserSession.isAuthenticated()) {
+                        return;
+                }
+
+                loadPage("/fxml/statistics-view.fxml");
+        }
+
+        @FXML
+        private void onExitButtonClick() {
+
+                ShinomontazhApplication.logout();
+        }
+
+        private void loadPage(String fxmlPath) {
+
+                if (!UserSession.isAuthenticated()) {
+                        return;
+                }
 
                 try {
+                        FXMLLoader loader = new FXMLLoader(
+                                        getClass().getResource(fxmlPath));
 
-                        Node view = FXMLLoader.load(
-                                        getClass()
-                                                        .getResource(path));
+                        Parent page = loader.load();
 
-                        contentPane
-                                        .getChildren()
-                                        .setAll(view);
+                        contentPane.getChildren().setAll(page);
 
-                } catch (IOException e) {
+                } catch (IOException | RuntimeException e) {
 
-                        showError(
-                                        "Не удалось открыть раздел",
-                                        e.getMessage());
+                        Alert alert = new Alert(
+                                        Alert.AlertType.ERROR);
+
+                        alert.setTitle("Ошибка");
+                        alert.setHeaderText(
+                                        "Не удалось открыть страницу");
+
+                        alert.setContentText(e.getMessage());
+
+                        alert.showAndWait();
                 }
-        }
-
-        // =====================================================
-        // ERROR
-        // =====================================================
-
-        private void showError(
-                        String title,
-                        String message) {
-
-                Alert alert = new Alert(
-                                Alert.AlertType.ERROR);
-
-                alert.setTitle(
-                                "Ошибка");
-
-                alert.setHeaderText(
-                                title);
-
-                alert.setContentText(
-                                message);
-
-                alert.showAndWait();
         }
 }

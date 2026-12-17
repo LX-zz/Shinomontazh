@@ -7,33 +7,29 @@ import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.GridPane;
+import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
+import javafx.event.ActionEvent;
+
 import ru.mirea.shinomontazh.model.Client;
 import ru.mirea.shinomontazh.model.OrderStatus;
 import ru.mirea.shinomontazh.model.WorkOrder;
 import ru.mirea.shinomontazh.service.ClientService;
 import ru.mirea.shinomontazh.service.WorkOrderService;
+import ru.mirea.shinomontazh.util.ExcelExporter;
 
+import java.io.File;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-import javafx.stage.FileChooser;
-import ru.mirea.shinomontazh.util.ExcelExporter;
-
-import java.io.File;
-import java.util.ArrayList;
-
 public class OrderController {
-
-        // =====================================================
-        // ТАБЛИЦА
-        // =====================================================
-
+// TABLEVIEW
         @FXML
         private TableView<WorkOrder> ordersTable;
 
@@ -80,71 +76,6 @@ public class OrderController {
         @FXML
         private Label resultCountLabel;
 
-        @FXML
-        private void onExportButtonClick() {
-
-                try {
-
-                        if (ordersTable.getItems().isEmpty()) {
-
-                                showError(
-                                                "Нет данных",
-                                                "В таблице нет заказов для экспорта.");
-
-                                return;
-                        }
-
-                        FileChooser fileChooser = new FileChooser();
-
-                        fileChooser.setTitle(
-                                        "Сохранить заказы");
-
-                        fileChooser.setInitialFileName(
-                                        "orders.xlsx");
-
-                        fileChooser.getExtensionFilters().add(
-                                        new FileChooser.ExtensionFilter(
-                                                        "Excel (*.xlsx)",
-                                                        "*.xlsx"));
-
-                        File selectedFile = fileChooser.showSaveDialog(
-                                        ordersTable
-                                                        .getScene()
-                                                        .getWindow());
-
-                        if (selectedFile == null) {
-                                return;
-                        }
-
-                        String filePath = selectedFile.getAbsolutePath();
-
-                        if (!filePath
-                                        .toLowerCase()
-                                        .endsWith(".xlsx")) {
-
-                                filePath += ".xlsx";
-                        }
-
-                        ExcelExporter exporter = new ExcelExporter();
-
-                        exporter.export(
-                                        new ArrayList<>(
-                                                        ordersTable.getItems()),
-                                        filePath);
-
-                        showInfo(
-                                        "Экспорт выполнен",
-                                        "Файл успешно сохранён:\n"
-                                                        + filePath);
-
-                } catch (Exception e) {
-
-                        showError(
-                                        "Ошибка экспорта",
-                                        e.getMessage());
-                }
-        }
-
         // =====================================================
         // SERVICE
         // =====================================================
@@ -153,10 +84,14 @@ public class OrderController {
         private final ClientService clientService;
 
         // =====================================================
-        // ВСЕ ЗАКАЗЫ ИЗ БАЗЫ
+        // СПИСОК ВСЕХ ЗАКАЗОВ
         // =====================================================
 
         private final ObservableList<WorkOrder> allOrders = FXCollections.observableArrayList();
+
+        // =====================================================
+        // КОНСТРУКТОР
+        // =====================================================
 
         public OrderController() {
 
@@ -164,11 +99,7 @@ public class OrderController {
 
                 clientService = new ClientService();
         }
-
-        // =====================================================
         // INITIALIZE
-        // =====================================================
-
         @FXML
         public void initialize() {
 
@@ -178,11 +109,7 @@ public class OrderController {
 
                 loadOrders();
         }
-
-        // =====================================================
-        // НАСТРОЙКА ТАБЛИЦЫ
-        // =====================================================
-
+        // НАСТРОЙКА TABLEVIEW
         private void configureTable() {
 
                 idColumn.setCellValueFactory(
@@ -216,9 +143,7 @@ public class OrderController {
 
         private void configureFilters() {
 
-                // ---------------------------------------------
                 // Статусы
-                // ---------------------------------------------
 
                 statusFilter.setItems(
                                 FXCollections.observableArrayList(
@@ -227,9 +152,7 @@ public class OrderController {
                 statusFilter.setPromptText(
                                 "Все статусы");
 
-                // ---------------------------------------------
                 // Клиенты
-                // ---------------------------------------------
 
                 try {
 
@@ -251,32 +174,24 @@ public class OrderController {
 
                 clientFilter.setConverter(
                                 new StringConverter<>() {
-
                                         @Override
                                         public String toString(
                                                         Client client) {
-
-                                                if (client == null) {
-
+                                                                if (client == null) {
                                                         return "";
                                                 }
-
                                                 return client.getId()
                                                                 + " — "
                                                                 + client.getFullName();
                                         }
-
                                         @Override
                                         public Client fromString(
                                                         String string) {
-
                                                 return null;
                                         }
                                 });
 
-                // ---------------------------------------------
                 // Сортировка
-                // ---------------------------------------------
 
                 sortComboBox.setItems(
                                 FXCollections.observableArrayList(
@@ -285,65 +200,42 @@ public class OrderController {
                                                 "Цена ↓",
                                                 "Дата ↑",
                                                 "Дата ↓"));
-
                 sortComboBox.setValue(
                                 "Без сортировки");
         }
-
-        // =====================================================
-        // ЗАГРУЗКА ЗАКАЗОВ ИЗ POSTGRESQL
-        // =====================================================
-
+        // ЗАГРУЗКА ЗАКАЗОВ
         private void loadOrders() {
-
                 try {
-
                         allOrders.setAll(
                                         workOrderService.getAllOrders());
-
                         applyFiltersAndSorting();
-
                 } catch (Exception e) {
-
                         showError(
                                         "Ошибка загрузки заказов",
                                         e.getMessage());
                 }
         }
-
-        // =====================================================
         // ПОИСК + ФИЛЬТРЫ + СОРТИРОВКА
-        // =====================================================
-
         private void applyFiltersAndSorting() {
 
                 Stream<WorkOrder> stream = allOrders.stream();
-
-                // =================================================
-                // ПОИСК
-                // По марке ИЛИ госномеру
-                // =================================================
-
+                // ПОИСК ПО МАРКЕ ИЛИ ГОСНОМЕРУ
                 String searchText = searchField
                                 .getText()
                                 .trim()
-                                .toLowerCase(Locale.ROOT);
-
+                                .toLowerCase(
+                                                Locale.ROOT);
                 if (!searchText.isEmpty()) {
-
                         stream = stream.filter(
                                         order -> {
-
                                                 String brand = order
                                                                 .getCarBrand()
                                                                 .toLowerCase(
                                                                                 Locale.ROOT);
-
                                                 String number = order
                                                                 .getCarNumber()
                                                                 .toLowerCase(
                                                                                 Locale.ROOT);
-
                                                 return brand.contains(
                                                                 searchText)
                                                                 ||
@@ -351,77 +243,44 @@ public class OrderController {
                                                                                 searchText);
                                         });
                 }
-
-                // =================================================
-                // ФИЛЬТР №1
-                // СТАТУС
-                // =================================================
-
+                // ФИЛЬТР ПО СТАТУСУ
                 OrderStatus selectedStatus = statusFilter.getValue();
-
                 if (selectedStatus != null) {
-
                         stream = stream.filter(
                                         order -> order.getStatus() == selectedStatus);
                 }
-
-                // =================================================
-                // ФИЛЬТР №2
-                // КЛИЕНТ
-                // =================================================
-
+                // ФИЛЬТР ПО КЛИЕНТУ
                 Client selectedClient = clientFilter.getValue();
-
                 if (selectedClient != null) {
-
                         stream = stream.filter(
                                         order -> order.getClientId() == selectedClient.getId());
                 }
-
-                // =================================================
                 // СОРТИРОВКА
-                // =================================================
-
                 String sortType = sortComboBox.getValue();
-
                 if (sortType != null) {
-
                         switch (sortType) {
-
                                 case "Цена ↑" ->
-
                                         stream = stream.sorted(
                                                         Comparator.comparing(
                                                                         WorkOrder::getPrice));
-
                                 case "Цена ↓" ->
-
                                         stream = stream.sorted(
                                                         Comparator.comparing(
                                                                         WorkOrder::getPrice).reversed());
-
                                 case "Дата ↑" ->
-
                                         stream = stream.sorted(
                                                         Comparator.comparing(
                                                                         WorkOrder::getCreateDate));
-
                                 case "Дата ↓" ->
-
                                         stream = stream.sorted(
                                                         Comparator.comparing(
                                                                         WorkOrder::getCreateDate).reversed());
-
                                 default -> {
-
                                         // Без сортировки
                                 }
                         }
                 }
-
-                // =================================================
-                // РЕЗУЛЬТАТ
-                // =================================================
+                // ВЫВОД РЕЗУЛЬТАТА
 
                 List<WorkOrder> result = stream.toList();
 
@@ -435,7 +294,7 @@ public class OrderController {
         }
 
         // =====================================================
-        // КНОПКА НАЙТИ / ПРИМЕНИТЬ
+        // НАЙТИ / ПРИМЕНИТЬ
         // =====================================================
 
         @FXML
@@ -445,7 +304,7 @@ public class OrderController {
         }
 
         // =====================================================
-        // СБРОСИТЬ
+        // СБРОС ФИЛЬТРОВ
         // =====================================================
 
         @FXML
@@ -474,17 +333,15 @@ public class OrderController {
 
                 loadOrders();
         }
-
-        // =====================================================
-        // ДОБАВИТЬ
-        // =====================================================
+        // ДОБАВИТЬ ЗАКАЗ
 
         @FXML
         private void onAddButtonClick() {
 
                 try {
 
-                        Optional<WorkOrder> result = showOrderDialog(null);
+                        Optional<WorkOrder> result = showOrderDialog(
+                                        null);
 
                         if (result.isPresent()) {
 
@@ -507,7 +364,7 @@ public class OrderController {
         }
 
         // =====================================================
-        // ИЗМЕНИТЬ
+        // ИЗМЕНИТЬ ЗАКАЗ
         // =====================================================
 
         @FXML
@@ -542,18 +399,13 @@ public class OrderController {
                                                 "Заказ изменён",
                                                 "Данные заказа успешно обновлены.");
                         }
-
                 } catch (Exception e) {
-
                         showError(
                                         "Ошибка изменения заказа",
                                         e.getMessage());
                 }
         }
-
-        // =====================================================
-        // УДАЛИТЬ
-        // =====================================================
+        // УДАЛИТЬ ЗАКАЗ
 
         @FXML
         private void onDeleteButtonClick() {
@@ -614,10 +466,78 @@ public class OrderController {
                                         e.getMessage());
                 }
         }
+        // ЭКСПОРТ В EXCEL
 
-        // =====================================================
+        @FXML
+        private void onExportButtonClick() {
+
+                try {
+
+                        if (ordersTable
+                                        .getItems()
+                                        .isEmpty()) {
+
+                                showError(
+                                                "Нет данных",
+                                                "В таблице нет заказов для экспорта.");
+
+                                return;
+                        }
+
+                        FileChooser fileChooser = new FileChooser();
+
+                        fileChooser.setTitle(
+                                        "Сохранить заказы");
+
+                        fileChooser.setInitialFileName(
+                                        "orders.xlsx");
+
+                        fileChooser
+                                        .getExtensionFilters()
+                                        .add(
+                                                        new FileChooser.ExtensionFilter(
+                                                                        "Excel (*.xlsx)",
+                                                                        "*.xlsx"));
+
+                        File selectedFile = fileChooser.showSaveDialog(
+                                        ordersTable
+                                                        .getScene()
+                                                        .getWindow());
+
+                        if (selectedFile == null) {
+                                return;
+                        }
+
+                        String filePath = selectedFile.getAbsolutePath();
+
+                        if (!filePath
+                                        .toLowerCase()
+                                        .endsWith(".xlsx")) {
+
+                                filePath += ".xlsx";
+                        }
+
+                        ExcelExporter exporter = new ExcelExporter();
+
+                        exporter.export(
+                                        new ArrayList<>(
+                                                        ordersTable.getItems()),
+                                        filePath);
+
+                        showInfo(
+                                        "Экспорт выполнен",
+                                        "Файл успешно сохранён:\n"
+                                                        + filePath);
+
+                } catch (Exception e) {
+
+                        showError(
+                                        "Ошибка экспорта",
+                                        e.getMessage());
+                }
+        }
+
         // ФОРМА ДОБАВЛЕНИЯ / РЕДАКТИРОВАНИЯ
-        // =====================================================
 
         private Optional<WorkOrder> showOrderDialog(
                         WorkOrder existingOrder) throws Exception {
@@ -643,20 +563,18 @@ public class OrderController {
                         dialog.setHeaderText(
                                         "Введите данные нового заказа");
                 }
+                // КНОПКИ
 
-                ButtonType saveButton = new ButtonType(
+                ButtonType saveButtonType = new ButtonType(
                                 "Сохранить",
                                 ButtonBar.ButtonData.OK_DONE);
 
                 dialog.getDialogPane()
                                 .getButtonTypes()
                                 .addAll(
-                                                saveButton,
+                                                saveButtonType,
                                                 ButtonType.CANCEL);
-
-                // =================================================
                 // ПОЛЯ
-                // =================================================
 
                 TextField carBrandField = new TextField();
 
@@ -691,7 +609,6 @@ public class OrderController {
                                                         Client client) {
 
                                                 if (client == null) {
-
                                                         return "";
                                                 }
 
@@ -709,7 +626,7 @@ public class OrderController {
                                 });
 
                 // =================================================
-                // РЕДАКТИРОВАНИЕ
+                // ЕСЛИ РЕДАКТИРОВАНИЕ
                 // =================================================
 
                 if (editMode) {
@@ -761,7 +678,7 @@ public class OrderController {
                 }
 
                 // =================================================
-                // GRID
+                // GRIDPANE
                 // =================================================
 
                 GridPane grid = new GridPane();
@@ -849,90 +766,220 @@ public class OrderController {
                                 .setContent(
                                                 grid);
 
-                // =================================================
-                // РЕЗУЛЬТАТ
-                // =================================================
+                // ЕСЛИ ЕСТЬ ОШИБКА — event.consume()
+
+                Button saveButton = (Button) dialog
+                                .getDialogPane()
+                                .lookupButton(
+                                                saveButtonType);
+
+                saveButton.addEventFilter(
+                                ActionEvent.ACTION,
+                                event -> {
+                                        // МАРКА
+                                        String carBrand = carBrandField
+                                                        .getText()
+                                                        .trim();
+
+                                        if (carBrand.isBlank()) {
+
+                                                showError(
+                                                                "Ошибка ввода",
+                                                                "Введите марку автомобиля.");
+
+                                                carBrandField
+                                                                .requestFocus();
+                                                event.consume();
+
+                                                return;
+                                        }
+                                        if (carBrand.length() > 40) {
+                                                showError(
+                                                                "Ошибка ввода",
+                                                                "Марка автомобиля не должна превышать 40 символов.");
+                                                carBrandField
+                                                                .requestFocus();
+                                                event.consume();
+                                                return;
+                                        }
+                                        // ГОСНОМЕР
+                                        String carNumber = carNumberField
+                                                        .getText()
+                                                        .trim();
+
+                                        if (carNumber.isBlank()) {
+                                                showError(
+                                                                "Ошибка ввода",
+                                                                "Введите госномер автомобиля.");
+                                                carNumberField
+                                                                .requestFocus();
+                                                event.consume();
+                                                return;
+                                        }
+
+                                        if (carNumber.length() > 10) {
+                                                showError(
+                                                                "Ошибка ввода",
+                                                                "Госномер не должен превышать 10 символов.");
+                                                carNumberField
+                                                                .requestFocus();
+                                                event.consume();
+                                                return;
+                                        }
+
+                                        // =====================================
+                                        // УСЛУГА
+                                        // =====================================
+
+                                        String serviceName = serviceField
+                                                        .getText()
+                                                        .trim();
+
+                                        if (serviceName.isBlank()) {
+
+                                                showError(
+                                                                "Ошибка ввода",
+                                                                "Введите название услуги.");
+
+                                                serviceField
+                                                                .requestFocus();
+
+                                                event.consume();
+
+                                                return;
+                                        }
+
+                                        if (serviceName.length() > 20) {
+
+                                                showError(
+                                                                "Ошибка ввода",
+                                                                "Название услуги не должно превышать 20 символов.");
+
+                                                serviceField
+                                                                .requestFocus();
+
+                                                event.consume();
+
+                                                return;
+                                        }
+
+                                        // =====================================
+                                        // ЦЕНА
+                                        // =====================================
+
+                                        String priceText = priceField
+                                                        .getText()
+                                                        .trim();
+                                        if (priceText.isBlank()) {
+                                                showError(
+                                                                "Ошибка ввода",
+                                                                "Введите цену.");
+
+                                                priceField
+                                                                .requestFocus();
+
+                                                event.consume();
+
+                                                return;
+                                        }
+                                        try {
+                                                BigDecimal price = new BigDecimal(
+                                                                priceText);
+                                                if (price.compareTo(
+                                                                BigDecimal.ZERO) <= 0) {
+                                                        showError(
+                                                                        "Ошибка ввода",
+                                                                        "Цена должна быть больше 0.");
+                                                        priceField
+                                                                        .requestFocus();
+                                                        event.consume();
+                                                        return;
+                                                }
+
+                                        } catch (NumberFormatException e) {
+                                                showError(
+                                                                "Ошибка ввода",
+                                                                "Цена должна быть числом.");
+                                                priceField
+                                                                .requestFocus();
+                                                event.consume();
+                                                return;
+                                        }
+                                        // СТАТУС
+                                        if (statusBox.getValue() == null) {
+                                                showError(
+                                                                "Ошибка ввода",
+                                                                "Выберите статус заказа.");
+
+                                                statusBox
+                                                                .requestFocus();
+
+                                                event.consume();
+
+                                                return;
+                                        }
+
+                                // KLIENT
+                                        if (clientBox.getValue() == null) {
+                                                showError(
+                                                                "Ошибка ввода",
+                                                                "Выберите клиента.");
+                                                clientBox
+                                                                .requestFocus();
+                                                event.consume();
+                                        }
+                                });
+                // СОЗДАНИЕ WORKORDER
 
                 dialog.setResultConverter(
                                 button -> {
-
-                                        if (button != saveButton) {
-
+                                        if (button != saveButtonType) {
                                                 return null;
                                         }
+                                        WorkOrder order = new WorkOrder();
 
-                                        try {
-
-                                                Client selectedClient = clientBox.getValue();
-
-                                                if (selectedClient == null) {
-
-                                                        showError(
-                                                                        "Ошибка",
-                                                                        "Выберите клиента.");
-
-                                                        return null;
-                                                }
-
-                                                BigDecimal price = new BigDecimal(
-                                                                priceField
-                                                                                .getText()
-                                                                                .trim());
-
-                                                WorkOrder order = new WorkOrder();
-
-                                                if (editMode) {
-
-                                                        order.setId(
-                                                                        existingOrder.getId());
-
-                                                        order.setCreateDate(
-                                                                        existingOrder.getCreateDate());
-                                                }
-
-                                                order.setCarBrand(
-                                                                carBrandField
-                                                                                .getText()
-                                                                                .trim());
-
-                                                order.setCarNumber(
-                                                                carNumberField
-                                                                                .getText()
-                                                                                .trim());
-
-                                                order.setServiceName(
-                                                                serviceField
-                                                                                .getText()
-                                                                                .trim());
-
-                                                order.setPrice(
-                                                                price);
-
-                                                order.setStatus(
-                                                                statusBox.getValue());
-
-                                                order.setClientId(
-                                                                selectedClient.getId());
-
-                                                return order;
-
-                                        } catch (NumberFormatException e) {
-
-                                                showError(
-                                                                "Ошибка",
-                                                                "Цена должна быть числом.");
-
-                                                return null;
+                                        if (editMode) {
+                                                order.setId(
+                                                                existingOrder.getId());
+                                                order.setCreateDate(
+                                                                existingOrder.getCreateDate());
                                         }
+
+                                        order.setCarBrand(
+                                                        carBrandField
+                                                                        .getText()
+                                                                        .trim());
+
+                                        order.setCarNumber(
+                                                        carNumberField
+                                                                        .getText()
+                                                                        .trim());
+
+                                        order.setServiceName(
+                                                        serviceField
+                                                                        .getText()
+                                                                        .trim());
+
+                                        order.setPrice(
+                                                        new BigDecimal(
+                                                                        priceField
+                                                                                        .getText()
+                                                                                        .trim()));
+
+                                        order.setStatus(
+                                                        statusBox.getValue());
+
+                                        order.setClientId(
+                                                        clientBox
+                                                                        .getValue()
+                                                                        .getId());
+
+                                        return order;
                                 });
 
                 return dialog.showAndWait();
         }
-
-        // =====================================================
-        // ERROR
-        // =====================================================
-
+        // ОКНО ОШИБКИ
         private void showError(
                         String title,
                         String message) {
@@ -951,10 +998,7 @@ public class OrderController {
 
                 alert.showAndWait();
         }
-
-        // =====================================================
-        // INFO
-        // =====================================================
+        // ИНФОРМАЦИОННОЕ ОКНО
 
         private void showInfo(
                         String title,

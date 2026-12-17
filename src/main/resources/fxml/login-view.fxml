@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox
+        xmlns="http://javafx.com/javafx"
+        xmlns:fx="http://javafx.com/fxml"
+        fx:controller="ru.mirea.shinomontazh.controller.LoginController"
+        alignment="CENTER"
+        spacing="15"
+        prefWidth="500"
+        prefHeight="430">
+
+        <padding>
+                <Insets
+                        top="40"
+                        right="70"
+                        bottom="40"
+                        left="70" />
+        </padding>
+
+
+        <Label
+                text="Шиномонтаж"
+                style="-fx-font-size: 30px; -fx-font-weight: bold;" />
+
+
+        <Label
+                text="Авторизация по электронной почте"
+                style="-fx-font-size: 15px;" />
+
+
+        <Separator
+                maxWidth="320" />
+
+
+        <Label
+                text="Введите вашу почту:" />
+
+
+        <TextField
+                fx:id="emailField"
+                promptText="example@gmail.com"
+                maxWidth="320"
+                prefHeight="38" />
+
+
+        <Button
+                fx:id="sendCodeButton"
+                text="Получить код"
+                onAction="#onSendCodeButtonClick"
+                maxWidth="320"
+                prefWidth="320"
+                prefHeight="38" />
+
+
+        <Separator
+                maxWidth="320" />
+
+
+        <Label
+                text="Введите 6-значный код:" />
+
+
+        <TextField
+                fx:id="codeField"
+                promptText="000000"
+                maxWidth="320"
+                prefHeight="38" />
+
+
+        <Button
+                fx:id="loginButton"
+                text="Войти"
+                onAction="#onLoginButtonClick"
+                maxWidth="320"
+                prefWidth="320"
+                prefHeight="38" />
+
+
+        <Button
+                text="Отправить код повторно"
+                onAction="#onResendCodeButtonClick"
+                maxWidth="320" />
+
+
+        <Label
+                fx:id="statusLabel"
+                wrapText="true"
+                maxWidth="320"
+                style="-fx-text-fill: #555555;" />
+
+</VBox>

@@ -5,99 +5,84 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
 
-<BorderPane xmlns="http://javafx.com/javafx"
-    xmlns:fx="http://javafx.com/fxml"
-    fx:controller="ru.mirea.shinomontazh.controller.MainController">
+<BorderPane
+        xmlns="http://javafx.com/javafx/21"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:controller="ru.mirea.shinomontazh.controller.MainController"
+        prefWidth="1100"
+        prefHeight="700">
 
     <top>
-
-        <VBox styleClass="header">
+        <HBox alignment="CENTER_LEFT"
+              spacing="15"
+              style="-fx-background-color: #263238;">
 
             <padding>
-                <Insets top="20"
-                    right="25"
-                    bottom="20"
-                    left="25" />
+                <Insets top="20" bottom="20" left="25" right="25"/>
             </padding>
 
             <Label text="Шиномонтаж"
-                styleClass="main-title" />
+                   textFill="WHITE">
 
-            <Label text="Информационная система управления заказами"
-                styleClass="subtitle" />
+                <font>
+                    <Font size="26"/>
+                </font>
 
-        </VBox>
+            </Label>
 
+        </HBox>
     </top>
 
-
     <left>
-
         <VBox spacing="15"
-            styleClass="sidebar">
+              prefWidth="220"
+              style="-fx-background-color: #37474F;">
 
             <padding>
-                <Insets top="25"
-                    right="20"
-                    bottom="25"
-                    left="20" />
+                <Insets top="25" right="15" bottom="25" left="15"/>
             </padding>
 
             <Button text="Заказы"
-                prefWidth="180"
-                onAction="#onOrdersButtonClick" />
+                    onAction="#onOrdersClick"
+                    maxWidth="Infinity"
+                    prefHeight="45"/>
 
             <Button text="Клиенты"
-                prefWidth="180"
-                onAction="#onClientsButtonClick" />
+                    onAction="#onClientsClick"
+                    maxWidth="Infinity"
+                    prefHeight="45"/>
+
             <Button text="Статистика"
-                prefWidth="180"
-                onAction="#onStatisticsButtonClick" />
+                    onAction="#onStatisticsClick"
+                    maxWidth="Infinity"
+                    prefHeight="45"/>
+
+            <Region VBox.vgrow="ALWAYS"/>
+
+            <Button text="Выйти"
+                    onAction="#onExitButtonClick"
+                    maxWidth="Infinity"
+                    prefHeight="25"
+                    style="-fx-background-color: #D32F2F; -fx-text-fill: white;"/>
 
         </VBox>
-
     </left>
 
-
     <center>
-
-        <StackPane fx:id="contentPane">
-
-            <VBox alignment="CENTER"
-                spacing="20">
-
-                <Label text="Добро пожаловать"
-                    styleClass="welcome-title" />
-
-                <Label text="Выберите раздел слева для начала работы."
-                    styleClass="description" />
-
-            </VBox>
-
-        </StackPane>
-
-    </center>
-
-
-    <bottom>
-
-        <HBox styleClass="status-bar">
+        <StackPane fx:id="contentPane"
+                   style="-fx-background-color: #F5F5F5;">
 
             <padding>
-                <Insets top="10"
-                    right="20"
-                    bottom="10"
-                    left="20" />
+                <Insets top="20" right="20" bottom="20" left="20"/>
             </padding>
 
-            <Label fx:id="statusLabel"
-                text="Запуск..." />
-
-        </HBox>
-
-    </bottom>
+        </StackPane>
+    </center>
 
 </BorderPane>

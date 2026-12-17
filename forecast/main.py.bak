@@ -1,0 +1,83 @@
+import torch
+import dgl
+from fastapi import FastAPI
+from dgl.nn import GraphConv
+from torch import nn
+
+app = FastAPI(title="Shinomontazh AI Forecast")
+
+torch.set_num_threads(1)
+
+
+class ForecastModel(nn.Module):
+    def __init__(self, features=2, hidden=32, horizon=7):
+        super().__init__()
+
+        self.gcn = GraphConv(features, hidden)
+        self.lstm = nn.LSTM(
+            hidden,
+            hidden,
+            batch_first=True
+        )
+
+        self.output = nn.Linear(
+            hidden,
+            horizon * features
+        )
+
+        self.features = features
+        self.horizon = horizon
+
+    def forward(self, graph, x):
+        batch, steps, features = x.shape
+
+        x = x.reshape(batch * steps, features)
+        x = torch.relu(self.gcn(graph, x))
+        x = x.reshape(batch, steps, -1)
+
+        x, _ = self.lstm(x)
+        x = self.output(x[:, -1])
+
+        return x.reshape(
+            batch,
+            self.horizon,
+            self.features
+        )
+
+
+@app.get("/health")
+def health():
+    steps = 14
+
+    src = list(range(steps - 1))
+    dst = list(range(1, steps))
+
+    for i in range(7, steps):
+        src.append(i - 7)
+        dst.append(i)
+
+    graph = dgl.graph(
+        (src, dst),
+        num_nodes=steps
+    )
+
+    graph = dgl.add_self_loop(graph)
+
+    model = ForecastModel()
+    model.eval()
+
+    with torch.no_grad():
+        result = model(
+            graph,
+            torch.ones(1, steps, 2)
+        )
+
+    return {
+        "status": "ok",
+        "torch": torch.__version__,
+        "dgl": dgl.__version__,
+        "model": "GCN + LSTM",
+        "graph_nodes": graph.num_nodes(),
+        "graph_edges": graph.num_edges(),
+        "output_shape": list(result.shape)
+    }
